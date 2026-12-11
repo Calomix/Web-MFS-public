@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Pagados - Misiones 2026{% endblock %}
+
+{% block styles %}
+<style>
+    .badge-pagado {
+        font-size: 0.9rem;
+        padding: 0.5em 0.75em;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h1 class="h3 mb-1">Pagados</h1>
+        <p class="text-muted mb-0">Control de pagos de misiones</p>
+    </div>
+    <span class="badge bg-primary fs-6">Tarifas por categoría</span>
+</div>
+
+<div class="alert alert-light border mb-4" role="alert">
+    <div class="row text-center">
+        <div class="col-md-3">
+            <div class="fw-bold fs-5">{{ resumen.total }}</div>
+            <div class="text-muted small">Personas</div>
+        </div>
+        <div class="col-md-3">
+            <div class="fw-bold fs-5 text-success">{{ resumen.pagaron }}</div>
+            <div class="text-muted small">Pagaron</div>
+        </div>
+        <div class="col-md-3">
+            <div class="fw-bold fs-5 text-danger">{{ resumen.faltan }}</div>
+            <div class="text-muted small">Faltan pagar</div>
+        </div>
+        <div class="col-md-3">
+            <div class="fw-bold fs-5">Gs. {{ "{:,}".format(resumen.recaudado).replace(",", ".") }}</div>
+            <div class="text-muted small">Recaudado / Gs. {{ "{:,}".format(resumen.esperado).replace(",", ".") }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <strong>Personas por grupo y sexo</strong>
+        <span class="text-muted small ms-2">(inferido por nombre)</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0 text-center">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-start">Grupo</th>
+                        <th>Hombres</th>
+                        <th>Mujeres</th>
+                        <th>Indeterminado</th>
+                        <th>Total grupo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="text-start"><span class="badge bg-warning text-dark">Tíos</span></td>
+                        <td>{{ resumen.conteos.tios.M }}</td>
+                        <td>{{ resumen.conteos.tios.F }}</td>
+                        <td>{{ resumen.conteos.tios.I }}</td>
+                        <td class="fw-bold">{{ resumen.conteos.tios.M + resumen.conteos.tios.F + resumen.conteos.tios.I }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start"><span class="badge bg-info text-dark">Hijos</span></td>
+                        <td>{{ resumen.conteos.hijos.M }}</td>
+                        <td>{{ resumen.conteos.hijos.F }}</td>
+                        <td>{{ resumen.conteos.hijos.I }}</td>
+                        <td class="fw-bold">{{ resumen.conteos.hijos.M + resumen.conteos.hijos.F + resumen.conteos.hijos.I }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start"><span class="badge bg-danger">Jefes</span></td>
+                        <td>{{ resumen.conteos.jefes.M }}</td>
+                        <td>{{ resumen.conteos.jefes.F }}</td>
+                        <td>{{ resumen.conteos.jefes.I }}</td>
+                        <td class="fw-bold">{{ resumen.conteos.jefes.M + resumen.conteos.jefes.F + resumen.conteos.jefes.I }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-start"><span class="badge bg-success">Misioneros elegidos</span></td>
+                        <td>{{ resumen.conteos.elegidos.M }}</td>
+                        <td>{{ resumen.conteos.elegidos.F }}</td>
+                        <td>{{ resumen.conteos.elegidos.I }}</td>
+                        <td class="fw-bold">{{ resumen.conteos.elegidos.M + resumen.conteos.elegidos.F + resumen.conteos.elegidos.I }}</td>
+                    </tr>
+                    <tr class="table-primary fw-bold">
+                        <td class="text-start">Total</td>
+                        <td>{{ resumen.total_por_sexo.M }}</td>
+                        <td>{{ resumen.total_por_sexo.F }}</td>
+                        <td>{{ resumen.total_por_sexo.I }}</td>
+                        <td>{{ resumen.total }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4" id="filtros-pagados" data-counter="#contador-pagados">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <input type="text" name="q" class="form-control" placeholder="Buscar por nombre..." value="{{ filtros.q }}" data-filter="nombre">
+            </div>
+            <div class="col-md-3">
+                <select name="comision" class="form-select" data-filter="comision">
+                    <option value="">Todas las comisiones</option>
+                    {% for c in comisiones %}
+                    <option value="{{ c }}" {% if filtros.comision == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button type="button" class="btn btn-primary w-100" disabled>Filtrado automático</button>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-outline-secondary w-100" data-filter-reset>Limpiar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if puede_cargar %}
+<form method="post">
+    <input type="hidden" name="q" value="{{ filtros.q }}">
+    <input type="hidden" name="comision" value="{{ filtros.comision }}">
+{% endif %}
+
+<div class="card mb-4">
+    <div class="card-body p-0">
+        <div class="table-responsive" style="max-height: 70vh;">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Apellidos</th>
+                        <th>Nombres</th>
+                        <th>Rol</th>
+                        <th>Comisión</th>
+                        <th class="text-end">Tarifa</th>
+                        <th class="text-end">Pagado</th>
+                        <th class="text-end">Saldo</th>
+                        <th class="text-center" style="width: 160px;">Registrar pago</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in misioneros %}
+                    <tr class="{% if m.saldo <= 0 %}table-success{% endif %}" data-nombre="{{ (m.nombres or '') ~ ' ' ~ (m.apellidos or '') }}" data-comision="{{ m.comisiones or '' }}">
+                        <td>{{ m.apellidos or '' }}</td>
+                        <td>{{ m.nombres or '' }}</td>
+                        <td>
+                            {% if m.rol == 'Tio' %}
+                                <span class="badge bg-warning text-dark">Tío</span>
+                            {% elif m.rol == 'Hijo' %}
+                                <span class="badge bg-info text-dark">Hijo</span>
+                            {% elif m.es_jefe == 'SI' %}
+                                <span class="badge bg-danger">Jefe</span>
+                            {% elif m.elegido %}
+                                <span class="badge bg-success">Misionero elegido</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ m.rol or '-' }}</span>
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ m.comisiones or '-' }}</span></td>
+                        <td class="text-end">
+                            Gs. {{ "{:,}".format(m.tarifa).replace(",", ".") }}
+                        </td>
+                        <td class="text-end">
+                            {% if m.total_pagado and m.total_pagado > 0 %}
+                                Gs. {{ "{:,}".format(m.total_pagado).replace(",", ".") }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if m.saldo <= 0 %}
+                                <span class="badge bg-success badge-pagado">Pagado</span>
+                            {% else %}
+                                <span class="text-danger fw-bold">Gs. {{ "{:,}".format(m.saldo).replace(",", ".") }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if puede_cargar %}
+                            <input type="hidden" name="misionero_ids" value="{{ m.id }}">
+                            <input type="number" class="form-control form-control-sm" name="pago_{{ m.id }}" step="500" placeholder="Monto (+) o ajuste (-)" data-id="{{ m.id }}">
+                            {% else %}
+                                {% if m.saldo <= 0 %}
+                                    <span class="badge bg-success badge-pagado">Sí</span>
+                                {% else %}
+                                    <span class="badge bg-secondary badge-pagado">No</span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">No hay personas para mostrar</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if puede_cargar %}
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+        <span class="text-muted small"><span id="contador-pagados">{{ misioneros | length }}</span> persona(s)</span>
+        <button type="submit" class="btn btn-primary btn-lg">Guardar pagos</button>
+    </div>
+    {% endif %}
+</div>
+
+{% if puede_cargar %}
+</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.querySelectorAll('input[type="number"][name^="pago_"]').forEach(function(input) {
+        input.addEventListener('input', function() {
+            this.closest('tr').classList.toggle('table-success', this.value && parseInt(this.value) > 0);
+        });
+    });
+</script>
+<script src="{{ url_for('static', filename='filter.js') }}"></script>
+<script>
+    initFilters('filtros-pagados');
+</script>
+{% endblock %}

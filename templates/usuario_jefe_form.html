@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0">Crear usuario jefe de comisión</h1>
+            <span class="badge bg-primary">Solo admin</span>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="post">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre de usuario</label>
+                            <input type="text" name="username" class="form-control" placeholder="ej: jefe_capilla" required autofocus>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Contraseña</label>
+                            <input type="password" name="password" class="form-control" placeholder="Mínimo 6 caracteres" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Comisión asignada</label>
+                            <select name="comision_id" class="form-select" required>
+                                <option value="">Seleccionar comisión...</option>
+                                {% for c in comisiones %}
+                                <option value="{{ c.id }}">{{ c.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" checked disabled>
+                                <label class="form-check-label">Es jefe de comisión</label>
+                                <div class="form-text">Este usuario podrá cargar puntajes de su comisión.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex justify-content-between">
+                        <a href="{{ url_for('usuarios') }}" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">Crear jefe</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <h2 class="h5 mb-3">Jefes de comisión creados</h2>
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-striped mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Comisión</th>
+                            <th>Estado</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for j in jefes %}
+                        <tr>
+                            <td>{{ j.username }}</td>
+                            <td><span class="badge bg-info text-dark">{{ j.comision_nombre or '-' }}</span></td>
+                            <td>
+                                {% if j.activo %}
+                                    <span class="badge bg-success">Activo</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Inactivo</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('editar_usuario', usuario_id=j.id) }}" class="btn btn-sm btn-outline-primary">Editar</a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">Todavía no hay jefes de comisión creados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

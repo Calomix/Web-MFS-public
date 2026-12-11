@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h1 class="h3 mb-1">Nuevo misionero</h1>
+        <p class="text-muted mb-0">Cargá los datos básicos. Después podés completar el resto desde la ficha.</p>
+    </div>
+    <a href="{{ url_for('misioneros') }}" class="btn btn-outline-secondary">Volver al listado</a>
+</div>
+
+<form method="post" class="card">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Nombres *</label>
+                <input type="text" name="nombres" class="form-control" value="{{ datos.get('nombres', '') }}" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Apellidos *</label>
+                <input type="text" name="apellidos" class="form-control" value="{{ datos.get('apellidos', '') }}" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Teléfono</label>
+                <input type="text" name="telefono" class="form-control" value="{{ datos.get('telefono', '') }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Edad</label>
+                <input type="number" name="edad" class="form-control" value="{{ datos.get('edad', '') }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Email</label>
+                <input type="email" name="email" class="form-control" value="{{ datos.get('email', '') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Ciudad</label>
+                <input type="text" name="ciudad" class="form-control" value="{{ datos.get('ciudad', '') }}">
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Dirección</label>
+                <input type="text" name="direccion" class="form-control" value="{{ datos.get('direccion', '') }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Rol</label>
+                <select name="rol" class="form-select">
+                    <option value="Misionero" {% if datos.get('rol', 'Misionero') == 'Misionero' %}selected{% endif %}>Misionero</option>
+                    <option value="Tio" {% if datos.get('rol') == 'Tio' %}selected{% endif %}>Tío</option>
+                    <option value="Hijo" {% if datos.get('rol') == 'Hijo' %}selected{% endif %}>Hijo</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">¿Es jefe?</label>
+                <select name="es_jefe" class="form-select">
+                    <option value="NO" {% if datos.get('es_jefe', 'NO') != 'SI' %}selected{% endif %}>No</option>
+                    <option value="SI" {% if datos.get('es_jefe') == 'SI' %}selected{% endif %}>Sí</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Comisión</label>
+                <select name="comision_id" class="form-select">
+                    <option value="">-- sin comisión --</option>
+                    {% for c in comisiones %}
+                    <option value="{{ c.id }}" {% if datos.get('comision_id')|string == c.id|string %}selected{% endif %}>{{ c.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Estado doc.</label>
+                <input type="text" name="estado_doc" class="form-control" value="{{ datos.get('estado_doc', '') }}">
+            </div>
+            <div class="col-md-8">
+                <label class="form-label d-block">Asistencias iniciales</label>
+                {% set asistencias_seleccionadas = datos.getlist('asistencias') if datos.getlist is defined else [] %}
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="asistencias" value="1RG" id="chk_1rg" {% if '1RG' in asistencias_seleccionadas %}checked{% endif %}>
+                    <label class="form-check-label" for="chk_1rg">1RG</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="asistencias" value="2RG" id="chk_2rg" {% if '2RG' in asistencias_seleccionadas %}checked{% endif %}>
+                    <label class="form-check-label" for="chk_2rg">2RG</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="asistencias" value="3RG" id="chk_3rg" {% if '3RG' in asistencias_seleccionadas %}checked{% endif %}>
+                    <label class="form-check-label" for="chk_3rg">3RG</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="asistencias" value="Comision" id="chk_comision" {% if 'Comision' in asistencias_seleccionadas %}checked{% endif %}>
+                    <label class="form-check-label" for="chk_comision">Comisión</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="asistencias" value="Candy" id="chk_candy" {% if 'Candy' in asistencias_seleccionadas %}checked{% endif %}>
+                    <label class="form-check-label" for="chk_candy">Candy</label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-between">
+        <a href="{{ url_for('misioneros') }}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Guardar misionero</button>
+    </div>
+</form>
+{% endblock %}

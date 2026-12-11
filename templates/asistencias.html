@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        {% if es_jefe_comision %}
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h1 class="h3 mb-1">Cargar puntajes</h1>
+                <p class="text-muted mb-0">Comisión: <span class="badge bg-info text-dark">{{ usuario.comision_nombre or 'Sin comisión' }}</span></p>
+            </div>
+            <div class="text-end">
+                <div class="small text-muted">Jefe logueado</div>
+                <div class="fw-semibold">{{ usuario.username }}</div>
+            </div>
+        </div>
+        {% else %}
+        <h1>Asistencias y puntajes</h1>
+        <p class="text-muted">
+            {% if es_admin or es_general %}
+                Podés cargar cualquier tipo de asistencia.
+            {% elif es_logistica %}
+                Podés cargar asistencias 1RG, 2RG, 3RG y Candy.
+            {% else %}
+                Tenés acceso de solo lectura a tu comisión.
+            {% endif %}
+        </p>
+        {% endif %}
+    </div>
+</div>
+
+{% if es_jefe_comision %}
+<div class="alert alert-info d-flex align-items-center" role="alert">
+    <span class="me-2">💡</span>
+    <div>Solo podés editar la columna <strong>Comisión</strong>. El puntaje va de <strong>0 a 3</strong> con saltos de <strong>0.5</strong>.</div>
+</div>
+{% endif %}
+
+{% if tipos_editables %}
+<form method="post">
+    <div class="card mb-4">
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 60vh;">
+                <table class="table table-sm table-striped table-hover mb-0">
+                    <thead class="table-dark sticky-top">
+                        <tr>
+                            <th>Apellidos</th>
+                            <th>Nombres</th>
+                            {% if es_jefe_comision %}
+                                <th class="text-center">1RG</th>
+                                <th class="text-center">2RG</th>
+                                <th class="text-center">3RG</th>
+                                <th class="text-center">Candy</th>
+                                <th class="text-center" style="min-width: 130px;">Comisión <span class="text-primary">✎</span></th>
+                            {% else %}
+                                <th class="text-center">1RG<br><small class="fw-normal">2 pts</small></th>
+                                <th class="text-center">2RG<br><small class="fw-normal">2 pts</small></th>
+                                <th class="text-center">3RG<br><small class="fw-normal">2 pts</small></th>
+                                <th class="text-center">Comisiones<br><small class="fw-normal">0-3</small></th>
+                                <th class="text-center">Candy<br><small class="fw-normal">1 pt</small></th>
+                                <th class="text-center">Total</th>
+                            {% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in misioneros %}
+                        <tr>
+                            <input type="hidden" name="misionero_ids" value="{{ m.id }}">
+                            <td>{{ m.apellidos or '' }}</td>
+                            <td>{{ m.nombres or '' }}</td>
+                            {% for tipo in tipos %}
+                                {% set campo = 'asist_' ~ m.id ~ '_' ~ tipo %}
+                                {% set valor = asistencias.get(m.id, {}).get(tipo, 0) %}
+                                {% set editable = tipo in tipos_editables %}
+                                {% if not (tipo in tipos_editables) and tipo in ['1RG', '2RG', '3RG', 'Candy'] %}
+                                <td class="text-center text-muted">
+                                    {{ valor or '-' }}
+                                </td>
+                                {% elif tipo in ['1RG', '2RG', '3RG', 'Candy'] %}
+                                <td class="text-center">
+                                    {% if editable %}
+                                    <input class="form-check-input asist-input" type="checkbox" name="{{ campo }}" value="{{ 2 if tipo != 'Candy' else 1 }}" {% if valor %}checked{% endif %} data-initial="{{ valor }}" data-puntos="{{ 2 if tipo != 'Candy' else 1 }}">
+                                    {% else %}
+                                        {% if valor %}<span class="badge bg-success">✓</span>{% else %}-{% endif %}
+                                    {% endif %}
+                                </td>
+                                {% else %}
+                                <td class="text-center">
+                                    {% if editable %}
+                                    <input type="number" name="{{ campo }}" class="form-control form-control-sm asist-input" value="{{ valor or '' }}" min="0" max="3" step="0.5" style="width: 70px; margin: 0 auto;" data-initial="{{ valor }}">
+                                    {% else %}
+                                        {{ valor or '-' }}
+                                    {% endif %}
+                                </td>
+                                {% endif %}
+                            {% endfor %}
+                            {% if not es_jefe_comision %}
+                            {% set total_m = totales.get(m.id, {}).values() | sum %}
+                            {% set ns = namespace(parts=[]) %}
+                            {% for t in tipos %}
+                                {% set v = totales.get(m.id, {}).get(t, 0) %}
+                                {% if v %}
+                                    {% set ns.parts = ns.parts + [t ~ ':' ~ v] %}
+                                {% endif %}
+                            {% endfor %}
+                            <td class="text-center total-cell" data-total="{{ total_m }}">
+                                <strong class="total-val">{{ total_m }}</strong>
+                                {% if ns.parts %}
+                                <br><small class="text-muted" title="{{ ns.parts | join(' ') }}">({{ ns.parts | join(' ') }})</small>
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            {% if es_jefe_comision %}
+            <span class="text-muted small">{{ misioneros | length }} misioneros en {{ usuario.comision_nombre or 'tu comisión' }}</span>
+            {% endif %}
+            <button type="submit" class="btn btn-primary{% if es_jefe_comision %} btn-lg{% endif %}">{% if es_jefe_comision %}Guardar puntajes{% else %}Guardar asistencias{% endif %}</button>
+        </div>
+    </div>
+</form>
+{% else %}
+<div class="alert alert-info">No tenés permiso para cargar asistencias.</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header">Últimas asistencias cargadas</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Misionero</th>
+                        <th>Tipo</th>
+                        <th class="text-end">Pts</th>
+                        <th>Cargado por</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in ultimas %}
+                    <tr>
+                        <td>{{ a.apellidos }}, {{ a.nombres }} ({{ a.telefono }})</td>
+                        <td>{{ a.tipo }}</td>
+                        <td class="text-end">{{ a.puntos }}</td>
+                        <td>{{ a.cargado_por or '-' }}</td>
+                        <td>
+                            {% if puede_eliminar(usuario, a.id) %}
+                            <form method="post" action="{{ url_for('eliminar_asistencia', asistencia_id=a.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar esta asistencia?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted">Sin asistencias registradas</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function getInputValue(input) {
+        if (input.type === 'checkbox') {
+            return input.checked ? parseFloat(input.dataset.puntos) : 0;
+        }
+        return parseFloat(input.value) || 0;
+    }
+
+    document.querySelectorAll('tbody tr').forEach(function(row) {
+        const totalCell = row.querySelector('.total-cell');
+        if (!totalCell) return;
+        const totalStrong = totalCell.querySelector('.total-val');
+
+        row.querySelectorAll('.asist-input').forEach(function(input) {
+            input.addEventListener('change', function() {
+                const oldVal = parseFloat(input.dataset.initial) || 0;
+                const newVal = getInputValue(input);
+                const delta = newVal - oldVal;
+                const currentTotal = parseFloat(totalStrong.textContent) || 0;
+                totalStrong.textContent = currentTotal + delta;
+                input.dataset.initial = newVal;
+            });
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1>Informes</h1>
+        <p class="text-muted">Descarga los datos en Excel para compartir o imprimir.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Listado general</h5>
+                <p class="card-text">Todos los misioneros con sus datos principales, comisiones y puntaje total.</p>
+                <a href="{{ url_for('exportar', tipo='misioneros') }}" class="btn btn-success">Descargar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Misioneros por comisión</h5>
+                <p class="card-text">Una fila por cada misionero-comisión, ordenado por comisión.</p>
+                <a href="{{ url_for('exportar', tipo='comisiones') }}" class="btn btn-success">Descargar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Puntajes detallados</h5>
+                <p class="card-text">Puntaje por tipo de reunión y total general.</p>
+                <a href="{{ url_for('exportar', tipo='puntajes') }}" class="btn btn-success">Descargar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Documentos faltantes</h5>
+                <p class="card-text">Misioneros que aún no completaron la documentación.</p>
+                <a href="{{ url_for('exportar', tipo='docs_faltantes') }}" class="btn btn-warning">Descargar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100 border-primary">
+            <div class="card-body">
+                <h5 class="card-title">Misioneros elegidos</h5>
+                <p class="card-text">Informe en PDF con los misioneros marcados como elegidos, comisiones, gráfico de talles y datos adicionales.</p>
+                <a href="{{ url_for('informe_elegidos') }}" class="btn btn-primary" target="_blank">Ver PDF</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100 border-danger">
+            <div class="card-body">
+                <h5 class="card-title">Misioneros no elegidos</h5>
+                <p class="card-text">Listado con nombre, apellido y celular de los misioneros que no fueron marcados como elegidos para contactar por WhatsApp.</p>
+                <a href="{{ url_for('exportar', tipo='no_elegidos') }}" class="btn btn-danger">Descargar Excel</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

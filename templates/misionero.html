@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h1>{{ misionero.nombres }} {{ misionero.apellidos }}</h1>
+        <p class="text-muted mb-1">Teléfono: {{ misionero.telefono }}</p>
+        {% if comisiones %}
+        <p class="text-muted mb-1">Comisión: {{ comisiones | join(', ') }}</p>
+        {% endif %}
+    </div>
+    <a href="{{ url_for('misioneros') }}" class="btn btn-outline-secondary">Volver</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Datos personales</span>
+                {% if puede_editar_misionero(usuario) %}
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#editarModal">Editar</button>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6"><strong>Edad:</strong> {{ misionero.edad or '-' }}</div>
+                    <div class="col-md-6"><strong>Email:</strong> {{ misionero.email or '-' }}</div>
+                    <div class="col-md-6"><strong>Ciudad:</strong> {{ misionero.ciudad or '-' }}</div>
+                    <div class="col-md-6"><strong>Dirección:</strong> {{ misionero.direccion or '-' }}</div>
+                    <div class="col-md-6"><strong>Rol:</strong> {{ misionero.rol or '-' }}</div>
+                    <div class="col-md-6"><strong>Jefe:</strong> {{ misionero.es_jefe or '-' }}</div>
+                    <div class="col-md-6"><strong>Talle remera:</strong> {{ misionero.talle_remera or '-' }}</div>
+                    <div class="col-md-6"><strong>¿Misionó antes?</strong> {{ misionero.misiono_antes or '-' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Contactos de emergencia y padres</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6"><strong>Emergencia:</strong> {{ misionero.emergencia_nombre or '-' }} ({{ misionero.emergencia_telefono or '-' }})</div>
+                    <div class="col-md-6"><strong>Padre:</strong> {{ misionero.padre_nombre or '-' }} ({{ misionero.padre_telefono or '-' }})</div>
+                    <div class="col-md-6"><strong>Madre:</strong> {{ misionero.madre_nombre or '-' }} ({{ misionero.madre_telefono or '-' }})</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Salud y alimentación</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6"><strong>Tratamiento especial:</strong> {{ misionero.tratamiento_especial or '-' }}</div>
+                    <div class="col-md-6"><strong>Detalle tratamiento:</strong> {{ misionero.tratamiento_detalle or '-' }}</div>
+                    <div class="col-md-6"><strong>Alimentación especial:</strong> {{ misionero.alimentacion_especial or '-' }}</div>
+                    <div class="col-md-6"><strong>Detalle alimentación:</strong> {{ misionero.alimentacion_detalle or '-' }}</div>
+                    <div class="col-md-6"><strong>Descuento menú:</strong> {{ 'Sí' if misionero.descuento_menu == 'SI' else 'No' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Documentación</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6"><strong>Documento requerido:</strong> {{ misionero.doc_requerido or '-' }}</div>
+                    <div class="col-md-6"><strong>Estado:</strong> {{ misionero.estado_doc or 'Falta' }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">Puntajes</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Tipo</th><th class="text-end">Puntos</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for tipo in tipos %}
+                        <tr>
+                            <td>{{ tipo }}</td>
+                            <td class="text-end">{{ puntajes.get(tipo, 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr class="table-primary">
+                            <td><strong>Total</strong></td>
+                            <td class="text-end"><strong>{{ puntajes.values() | sum }}</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <a href="{{ url_for('puntajes') }}" class="btn btn-primary w-100">Cargar asistencia</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Historial de asistencias</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr><th>Tipo</th><th class="text-end">Pts</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for a in asistencias %}
+                        <tr>
+                            <td>{{ a.tipo }}</td>
+                            <td class="text-end">{{ a.puntos }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="2" class="text-center text-muted">Sin asistencias</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editarModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="{{ url_for('editar_misionero', misionero_id=misionero.id) }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar misionero</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label">Nombres</label><input type="text" name="nombres" class="form-control" value="{{ misionero.nombres or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Apellidos</label><input type="text" name="apellidos" class="form-control" value="{{ misionero.apellidos or '' }}"></div>
+                        <div class="col-md-4"><label class="form-label">Teléfono</label><input type="text" name="telefono" class="form-control" value="{{ misionero.telefono or '' }}"></div>
+                        <div class="col-md-4"><label class="form-label">Edad</label><input type="number" name="edad" class="form-control" value="{{ misionero.edad or '' }}"></div>
+                        <div class="col-md-4"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="{{ misionero.email or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Ciudad</label><input type="text" name="ciudad" class="form-control" value="{{ misionero.ciudad or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Dirección</label><input type="text" name="direccion" class="form-control" value="{{ misionero.direccion or '' }}"></div>
+                        <div class="col-md-4"><label class="form-label">Rol</label><input type="text" name="rol" class="form-control" value="{{ misionero.rol or '' }}"></div>
+                        <div class="col-md-4"><label class="form-label">Es jefe</label><input type="text" name="es_jefe" class="form-control" value="{{ misionero.es_jefe or '' }}"></div>
+                        <div class="col-md-4"><label class="form-label">Talle remera</label><input type="text" name="talle_remera" class="form-control" value="{{ misionero.talle_remera or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Emergencia nombre</label><input type="text" name="emergencia_nombre" class="form-control" value="{{ misionero.emergencia_nombre or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Emergencia teléfono</label><input type="text" name="emergencia_telefono" class="form-control" value="{{ misionero.emergencia_telefono or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Padre nombre</label><input type="text" name="padre_nombre" class="form-control" value="{{ misionero.padre_nombre or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Padre teléfono</label><input type="text" name="padre_telefono" class="form-control" value="{{ misionero.padre_telefono or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Madre nombre</label><input type="text" name="madre_nombre" class="form-control" value="{{ misionero.madre_nombre or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Madre teléfono</label><input type="text" name="madre_telefono" class="form-control" value="{{ misionero.madre_telefono or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Tratamiento especial</label><input type="text" name="tratamiento_especial" class="form-control" value="{{ misionero.tratamiento_especial or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Detalle tratamiento</label><input type="text" name="tratamiento_detalle" class="form-control" value="{{ misionero.tratamiento_detalle or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Alimentación especial</label><input type="text" name="alimentacion_especial" class="form-control" value="{{ misionero.alimentacion_especial or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Detalle alimentación</label><input type="text" name="alimentacion_detalle" class="form-control" value="{{ misionero.alimentacion_detalle or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Descuento menú</label>
+                            <select name="descuento_menu" class="form-select">
+                                <option value="" {% if misionero.descuento_menu != 'SI' %}selected{% endif %}>No</option>
+                                <option value="SI" {% if misionero.descuento_menu == 'SI' %}selected{% endif %}>Sí</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6"><label class="form-label">Doc. requerido</label><input type="text" name="doc_requerido" class="form-control" value="{{ misionero.doc_requerido or '' }}"></div>
+                        <div class="col-md-6"><label class="form-label">Estado doc.</label><input type="text" name="estado_doc" class="form-control" value="{{ misionero.estado_doc or '' }}"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    {% if puede_eliminar_misionero(usuario) %}
+                    <button type="button" class="btn btn-danger me-auto" onclick="confirmarEliminacion()">Eliminar</button>
+                    {% endif %}
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<form id="form-eliminar" method="post" action="{{ url_for('eliminar_misionero', misionero_id=misionero.id) }}" class="d-none">
+</form>
+
+<script>
+function confirmarEliminacion() {
+    if (confirm('¿Estás seguro de que querés eliminar a {{ misionero.nombres or '' }} {{ misionero.apellidos or '' }}? Esta acción no se puede deshacer.')) {
+        document.getElementById('form-eliminar').submit();
+    }
+}
+</script>
+{% endblock %}

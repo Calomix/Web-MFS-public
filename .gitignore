@@ -1,0 +1,41 @@
+# Entorno virtual
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Base de datos y datos locales
+data/*.db
+data/*.db.bak.*
+*.xlsx
+*.ods
+*.csv
+
+# Variables de entorno y credenciales
+.env
+.env.*
+*.env
+cookies.txt
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Archivos de log
+*.log
+
+# Volcados y archivos de trabajo
+data/
+.deepcode/

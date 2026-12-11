@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: web-mfs
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn app:app"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: web-mfs-db
+          property: connectionString
+      - key: PYTHON_VERSION
+        value: "3.12"
+
+databases:
+  - name: web-mfs-db
+    databaseName: web_mfs
+    user: web_mfs
+    plan: free

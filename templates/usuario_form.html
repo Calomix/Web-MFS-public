@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                {% if usuario %}Editar usuario{% else %}Nuevo usuario{% endif %}
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre de usuario</label>
+                        <input type="text" name="username" class="form-control" value="{{ usuario.username or '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Rol</label>
+                        <select name="rol" class="form-select" id="rolSelect" required>
+                            <option value="">Seleccionar...</option>
+                            <option value="admin" {% if usuario and usuario.rol == 'admin' %}selected{% endif %}>Admin</option>
+                            <option value="logistica" {% if usuario and usuario.rol == 'logistica' %}selected{% endif %}>Logística</option>
+                            <option value="comision" {% if usuario and usuario.rol == 'comision' %}selected{% endif %}>Comisión</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="comisionField" {% if not usuario or usuario.rol != 'comision' %}style="display: none;"{% endif %}>
+                        <label class="form-label">Comisión asignada</label>
+                        <select name="comision_id" class="form-select">
+                            <option value="">Seleccionar...</option>
+                            {% for c in comisiones %}
+                            <option value="{{ c.id }}" {% if usuario and usuario.comision_id == c.id %}selected{% endif %}>{{ c.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="es_jefe" value="1" id="esJefeCheck" {% if not usuario or usuario.es_jefe %}checked{% endif %}>
+                            <label class="form-check-label" for="esJefeCheck">Es jefe de comisión</label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña {% if usuario %}(dejar en blanco para no cambiar){% endif %}</label>
+                        <input type="password" name="password" class="form-control" {% if not usuario %}required{% endif %}>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('usuarios') }}" class="btn btn-outline-secondary">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('rolSelect').addEventListener('change', function() {
+        const comisionField = document.getElementById('comisionField');
+        if (this.value === 'comision') {
+            comisionField.style.display = 'block';
+            comisionField.querySelector('select').setAttribute('required', 'required');
+        } else {
+            comisionField.style.display = 'none';
+            comisionField.querySelector('select').removeAttribute('required');
+        }
+    });
+</script>
+{% endblock %}

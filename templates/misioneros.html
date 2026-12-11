@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<style>
+    .contador-card {
+        transition: transform .1s ease, box-shadow .1s ease;
+        cursor: pointer;
+        text-decoration: none;
+        color: inherit;
+    }
+    .contador-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .cambio-pendiente {
+        background-color: #fff3cd !important;
+    }
+    .table-input-sm {
+        min-width: 120px;
+    }
+    .sticky-top {
+        z-index: 100;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h1 class="h3 mb-1">Listado de misioneros</h1>
+        <p class="text-muted mb-0">Editá directamente el rol, comisión, jefe y estado de documentación. Guardá los cambios al final de la página.</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if puede_crear %}
+        <a href="{{ url_for('nuevo_misionero') }}" class="btn btn-primary">+ Nuevo misionero</a>
+        {% endif %}
+        <a href="{{ url_for('exportar', tipo='misioneros') }}" class="btn btn-success">Exportar a Excel</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md">
+        <a href="{{ url_for('misioneros', rol='(sin rol)') }}" class="card contador-card h-100 border-warning">
+            <div class="card-body text-center py-3">
+                <div class="display-6 fw-bold text-warning">{{ conteos.sin_rol }}</div>
+                <div class="small text-muted text-uppercase">Sin rol</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md">
+        <a href="{{ url_for('misioneros', rol='Misionero') }}" class="card contador-card h-100 border-primary">
+            <div class="card-body text-center py-3">
+                <div class="display-6 fw-bold text-primary">{{ conteos.misionero }}</div>
+                <div class="small text-muted text-uppercase">Misioneros</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md">
+        <a href="{{ url_for('misioneros', rol='Tio') }}" class="card contador-card h-100 border-success">
+            <div class="card-body text-center py-3">
+                <div class="display-6 fw-bold text-success">{{ conteos.tio }}</div>
+                <div class="small text-muted text-uppercase">Tíos</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md">
+        <a href="{{ url_for('misioneros', rol='Hijo') }}" class="card contador-card h-100 border-info">
+            <div class="card-body text-center py-3">
+                <div class="display-6 fw-bold text-info">{{ conteos.hijo }}</div>
+                <div class="small text-muted text-uppercase">Hijos</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md">
+        <a href="{{ url_for('misioneros', jefe='SI') }}" class="card contador-card h-100 border-secondary">
+            <div class="card-body text-center py-3">
+                <div class="display-6 fw-bold text-secondary">{{ conteos.jefe }}</div>
+                <div class="small text-muted text-uppercase">Jefes</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="card mb-4" id="filtros-misioneros" data-counter="#contador-misioneros">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-2">
+                <input type="text" name="q" class="form-control" placeholder="Buscar por nombre, teléfono o ciudad" value="{{ filtros.q }}" data-filter="nombre">
+            </div>
+            <div class="col-md-2">
+                {% if puede_ver_todos_misioneros(usuario) %}
+                <select name="comision" class="form-select" data-filter="comision">
+                    <option value="">Todas las comisiones</option>
+                    {% for c in comisiones %}
+                    <option value="{{ c.nombre }}" {% if filtros.comision == c.nombre %}selected{% endif %}>{{ c.nombre }}</option>
+                    {% endfor %}
+                </select>
+                {% else %}
+                <div class="form-control bg-light text-muted text-truncate" title="{{ usuario.comision_nombre or 'Tu comisión' }}">
+                    {{ usuario.comision_nombre or 'Tu comisión' }}
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-md-2">
+                <select name="rol" class="form-select" data-filter="rol">
+                    <option value="">Todos los roles</option>
+                    <option value="(sin rol)" {% if filtros.rol == '(sin rol)' %}selected{% endif %}>(sin rol)</option>
+                    {% for r in roles %}
+                    <option value="{{ r }}" {% if filtros.rol == r %}selected{% endif %}>{{ r }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="estado_doc" class="form-select" data-filter="estado_doc">
+                    <option value="">Todos los docs</option>
+                    <option value="faltan" {% if filtros.estado_doc == 'faltan' %}selected{% endif %}>Faltan</option>
+                    {% for e in estados_doc %}
+                    <option value="{{ e }}" {% if filtros.estado_doc == e %}selected{% endif %}>{{ e }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="jefe" class="form-select" data-filter="jefe">
+                    <option value="">Todos (jefe)</option>
+                    <option value="SI" {% if filtros.jefe == 'SI' %}selected{% endif %}>Sí</option>
+                    <option value="NO" {% if filtros.jefe == 'NO' %}selected{% endif %}>No</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-primary w-100" disabled>Filtrado automático</button>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-outline-secondary w-100" data-filter-reset>Limpiar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<form method="post" id="form-misioneros">
+    <input type="hidden" name="q" value="{{ filtros.q }}">
+    <input type="hidden" name="comision" value="{{ filtros.comision }}">
+    <input type="hidden" name="rol" value="{{ filtros.rol }}">
+    <input type="hidden" name="estado_doc" value="{{ filtros.estado_doc }}">
+    <input type="hidden" name="jefe" value="{{ filtros.jefe }}">
+
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 65vh;">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th style="width: 50px;"></th>
+                            <th>Apellidos</th>
+                            <th>Nombres</th>
+                            <th>Teléfono</th>
+                            <th>Ciudad</th>
+                            <th class="table-input-sm">Rol</th>
+                            <th class="table-input-sm">Comisión</th>
+                            <th class="table-input-sm">Jefe</th>
+                            <th class="table-input-sm">Doc.</th>
+                            <th class="text-center">Puntaje</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in misioneros %}
+                        <tr data-nombre="{{ (m.nombres or '') ~ ' ' ~ (m.apellidos or '') ~ ' ' ~ (m.telefono or '') ~ ' ' ~ (m.ciudad or '') }}" data-comision="{{ m.comisiones or '' }}" data-rol="{{ m.rol or '' }}" data-estado-doc="{{ m.estado_doc or '' }}" data-jefe="{{ m.es_jefe or '' }}">
+                            <td>
+                                <input type="hidden" name="misionero_id" value="{{ m.id }}">
+                                <a href="{{ url_for('misionero', misionero_id=m.id) }}" class="btn btn-sm btn-outline-primary">Ver</a>
+                            </td>
+                            <td>{{ m.apellidos or '' }}</td>
+                            <td>{{ m.nombres or '' }}</td>
+                            <td>{{ m.telefono or '' }}</td>
+                            <td>{{ m.ciudad or '' }}</td>
+                            <td>
+                                {% if puede_editar %}
+                                <select name="rol_{{ m.id }}" class="form-select form-select-sm input-editable" data-inicial="{{ m.rol or '' }}">
+                                    <option value="" {% if not m.rol %}selected{% endif %}>-- sin rol --</option>
+                                    <option value="Misionero" {% if m.rol == 'Misionero' %}selected{% endif %}>Misionero</option>
+                                    <option value="Tio" {% if m.rol == 'Tio' %}selected{% endif %}>Tío</option>
+                                    <option value="Hijo" {% if m.rol == 'Hijo' %}selected{% endif %}>Hijo</option>
+                                </select>
+                                {% else %}
+                                {{ m.rol or '-' }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if puede_editar %}
+                                <select name="comision_id_{{ m.id }}" class="form-select form-select-sm input-editable" data-inicial="{{ m.comision_id or '' }}">
+                                    <option value="" {% if not m.comision_id %}selected{% endif %}>-- sin comisión --</option>
+                                    {% for c in comisiones %}
+                                    <option value="{{ c.id }}" {% if m.comision_id == c.id %}selected{% endif %}>{{ c.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% else %}
+                                {{ m.comisiones or '-' }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if puede_editar %}
+                                <select name="es_jefe_{{ m.id }}" class="form-select form-select-sm input-editable" data-inicial="{{ m.es_jefe or '' }}">
+                                    <option value="" {% if m.es_jefe != 'SI' %}selected{% endif %}>No</option>
+                                    <option value="SI" {% if m.es_jefe == 'SI' %}selected{% endif %}>Sí</option>
+                                </select>
+                                {% else %}
+                                {{ 'Sí' if m.es_jefe == 'SI' else '-' }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if puede_editar %}
+                                <select name="estado_doc_{{ m.id }}" class="form-select form-select-sm input-editable" data-inicial="{{ m.estado_doc or '' }}">
+                                    <option value="" {% if not m.estado_doc %}selected{% endif %}>-- sin estado --</option>
+                                    {% for e in estados_doc %}
+                                    <option value="{{ e }}" {% if m.estado_doc == e %}selected{% endif %}>{{ e }}</option>
+                                    {% endfor %}
+                                    <option value="Completo" {% if m.estado_doc == 'Completo' %}selected{% endif %}>Completo</option>
+                                </select>
+                                {% else %}
+                                    {% if m.estado_doc == 'Completo' %}
+                                        <span class="badge bg-success">Completo</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">{{ m.estado_doc or 'Falta' }}</span>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                            <td class="text-center fw-bold">{{ m.puntaje_total }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">No hay misioneros para mostrar</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if misioneros and puede_editar %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+            <span class="text-muted small"><span id="contador-misioneros">{{ misioneros | length }}</span> misionero(s) en pantalla</span>
+            <div>
+                <button type="reset" class="btn btn-outline-secondary me-2">Deshacer cambios</button>
+                <button type="submit" class="btn btn-primary btn-lg">Guardar cambios</button>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.querySelectorAll('.input-editable').forEach(function(select) {
+        select.addEventListener('change', function() {
+            var inicial = this.dataset.inicial;
+            var actual = this.value;
+            var fila = this.closest('tr');
+            if (inicial !== actual) {
+                fila.classList.add('cambio-pendiente');
+            } else {
+                var quedan = false;
+                fila.querySelectorAll('.input-editable').forEach(function(s) {
+                    if (s.dataset.inicial !== s.value) quedan = true;
+                });
+                if (!quedan) fila.classList.remove('cambio-pendiente');
+            }
+        });
+    });
+
+    document.getElementById('form-misioneros').addEventListener('reset', function() {
+        document.querySelectorAll('.cambio-pendiente').forEach(function(fila) {
+            fila.classList.remove('cambio-pendiente');
+        });
+    });
+</script>
+<script src="{{ url_for('static', filename='filter.js') }}"></script>
+<script>
+    initFilters('filtros-misioneros');
+</script>
+{% endblock %}

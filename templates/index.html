@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h1>Dashboard</h1>
+        <p class="text-muted mb-0">Resumen general de los misioneros</p>
+    </div>
+    {% if usuario.rol == 'admin' %}
+    <div class="col-auto">
+        <form method="post" action="{{ url_for('migrar') }}" onsubmit="return confirm('¿Ejecutar migraciones de base de datos?')">
+            <button type="submit" class="btn btn-outline-dark">
+                <i class="bi bi-arrow-clockwise"></i> Migrar
+            </button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h5 class="card-title">Total misioneros</h5>
+                <p class="display-4">{{ stats.total_misioneros }}</p>
+                <a href="{{ url_for('misioneros') }}" class="text-white">Ver todos</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <h5 class="card-title">Documentos faltantes</h5>
+                <p class="display-4">{{ stats.docs_faltantes }}</p>
+                <a href="{{ url_for('exportar', tipo='docs_faltantes') }}" class="text-white">Descargar listado</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title">Misioneros Elegidos</h5>
+                <p class="display-4">{{ stats.misioneros_elegidos }}</p>
+                <a href="{{ url_for('informe_elegidos') }}" class="text-white">Ver listado</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Misioneros por comisión</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Comisión</th><th class="text-end">Cantidad</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for c in stats.comisiones %}
+                        <tr>
+                            <td>{{ c.nombre }}</td>
+                            <td class="text-end">{{ c.total }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Top puntajes</span>
+                <a href="{{ url_for('puntajes') }}" class="btn btn-sm btn-outline-primary">Ver ranking</a>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Misionero</th><th class="text-end">Puntaje</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for m in stats.top_puntajes %}
+                        <tr>
+                            <td>{{ m.nombres }} {{ m.apellidos }}</td>
+                            <td class="text-end">{{ m.total or 0 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

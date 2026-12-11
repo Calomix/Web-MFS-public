@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<style>
+    .rank {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+    }
+    .rank-1 { background: #ffd700; color: #000; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+    .rank-2 { background: #c0c0c0; color: #000; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+    .rank-3 { background: #cd7f32; color: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+    .rank-default { background: #e9ecef; color: #495057; }
+    .rank-cutoff { background: #ffc107; color: #212529; border: 2px solid #dc3545; }
+
+    .cutoff-row {
+        background-color: #fff3cd !important;
+    }
+    .cutoff-row td {
+        border-bottom: 3px dashed #dc3545 !important;
+    }
+    .zone-empate-row {
+        background-color: #fffbf0 !important;
+    }
+    .input-comision {
+        width: 80px;
+        text-align: center;
+        margin: 0 auto;
+    }
+    th a {
+        cursor: pointer;
+    }
+    th a:hover {
+        color: #0d6efd !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h1 class="h3 mb-1">Asistencias</h1>
+        <p class="text-muted mb-0">Ranking y carga de puntajes</p>
+    </div>
+    <a href="{{ url_for('exportar', tipo='puntajes') }}" class="btn btn-success">Exportar a Excel</a>
+</div>
+
+<div class="alert alert-light border d-flex justify-content-between align-items-center" role="alert">
+    <div>
+        <span class="badge bg-secondary me-2">Ranking</span>
+        No se incluyen <strong>tíos</strong>, <strong>hijos</strong> ni <strong>misioneros jefes</strong>.
+        {% if es_jefe_comision %}
+        Solo podés editar la columna <strong>Comisión</strong> de tu comisión, de 0 a 3 con saltos de 0.5.
+        {% elif es_admin or es_general %}
+        Podés cargar cualquier tipo de asistencia y marcar elegidos.
+        {% elif es_logistica %}
+        Podés cargar asistencias 1RG, 2RG, 3RG y Candy.
+        {% else %}
+        Tenés acceso de solo lectura.
+        {% endif %}
+    </div>
+    <span class="text-muted small">Mostrando <span id="contador-puntajes">{{ misioneros | length }}</span> misioneros</span>
+</div>
+
+{% if puede_ver_todos_misioneros(usuario) %}
+<div class="card mb-4">
+    <div class="card-body d-flex justify-content-between align-items-center">
+        <div>
+            <span class="badge bg-secondary me-2">Corte de referencia</span>
+            <span class="fw-bold">{{ corte }}</span>
+            <span class="text-muted small ms-2">Solo informativo. Ahora la selección se hace manual con el check <strong>Elegido</strong>.</span>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="card mb-4" id="filtros-puntajes" data-counter="#contador-puntajes">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <input type="hidden" name="sort" value="{{ sort_by }}">
+            <input type="hidden" name="order" value="{{ sort_order }}">
+            <div class="col-md-4">
+                <input type="text" name="q" class="form-control" placeholder="Buscar por nombre..." value="{{ filtros.q }}" data-filter="nombre">
+            </div>
+            <div class="col-md-3">
+                {% if puede_ver_todos_misioneros(usuario) %}
+                <select name="comision" class="form-select" data-filter="comision">
+                    <option value="">Todas las comisiones</option>
+                    {% for c in comisiones %}
+                    <option value="{{ c }}" {% if filtros.comision == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+                {% else %}
+                <div class="input-group">
+                    <span class="input-group-text text-muted"><i class="bi bi-lock"></i></span>
+                    <div class="form-control bg-light text-muted text-truncate" title="{{ usuario.comision_nombre or 'Tu comisión' }}">
+                        {{ usuario.comision_nombre or 'Tu comisión' }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-md-3">
+                <button type="button" class="btn btn-primary w-100" disabled>Filtrado automático</button>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-outline-secondary w-100" data-filter-reset>Limpiar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if tipos_editables %}
+<form method="post">
+    <input type="hidden" name="q" value="{{ filtros.q }}">
+    <input type="hidden" name="comision" value="{{ filtros.comision }}">
+    <input type="hidden" name="sort" value="{{ sort_by }}">
+    <input type="hidden" name="order" value="{{ sort_order }}">
+{% endif %}
+
+<div class="card mb-4">
+    <div class="card-body p-0">
+        <div class="table-responsive" style="max-height: 70vh;">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th class="text-center" style="width: 70px;">#</th>
+                        <th><a href="{{ url_for('puntajes', q=filtros.q, comision=filtros.comision, sort='apellidos', order=('desc' if sort_by == 'apellidos' and sort_order == 'asc' else 'asc')) }}" class="text-dark text-decoration-none">Apellidos {% if sort_by == 'apellidos' %}{% if sort_order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</a></th>
+                        <th><a href="{{ url_for('puntajes', q=filtros.q, comision=filtros.comision, sort='nombres', order=('desc' if sort_by == 'nombres' and sort_order == 'asc' else 'asc')) }}" class="text-dark text-decoration-none">Nombres {% if sort_by == 'nombres' %}{% if sort_order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</a></th>
+                        <th><a href="{{ url_for('puntajes', q=filtros.q, comision=filtros.comision, sort='comision', order=('desc' if sort_by == 'comision' and sort_order == 'asc' else 'asc')) }}" class="text-dark text-decoration-none">Comisión {% if sort_by == 'comision' %}{% if sort_order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</a></th>
+                        <th class="text-center"><a href="{{ url_for('puntajes', q=filtros.q, comision=filtros.comision, sort='1RG', order=('asc' if sort_by == '1RG' and sort_order == 'desc' else 'desc')) }}" class="text-dark text-decoration-none">1RG {% if sort_by == '1RG' %}{% if sort_order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</a></th>
+                        <th class="text-center"><a href="{{ url_for('puntajes', q=filtros.q, comision=filtros.comision, sort='2RG', order=('asc' if sort_by == '2RG' and sort_order == 'desc' else 'desc')) }}" class="text-dark text-decoration-none">2RG {% if sort_by == '2RG' %}{% if sort_order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</a></th>
+                        <th class="text-center"><a href="{{ url_for('puntajes', q=filtros.q, comision=filtros.comision, sort='3RG', order=('asc' if sort_by == '3RG' and sort_order == 'desc' else 'desc')) }}" class="text-dark text-decoration-none">3RG {% if sort_by == '3RG' %}{% if sort_order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</a></th>
+                        <th class="text-center"><a href="{{ url_for('puntajes', q=filtros.q, comision=filtros.comision, sort='Comision', order=('asc' if sort_by == 'Comision' and sort_order == 'desc' else 'desc')) }}" class="text-dark text-decoration-none">Pts. Comisión {% if sort_by == 'Comision' %}{% if sort_order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</a></th>
+                        <th class="text-center"><a href="{{ url_for('puntajes', q=filtros.q, comision=filtros.comision, sort='Candy', order=('asc' if sort_by == 'Candy' and sort_order == 'desc' else 'desc')) }}" class="text-dark text-decoration-none">Candy {% if sort_by == 'Candy' %}{% if sort_order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</a></th>
+                        <th class="text-center"><a href="{{ url_for('puntajes', q=filtros.q, comision=filtros.comision, sort='total', order=('asc' if sort_by == 'total' and sort_order == 'desc' else 'desc')) }}" class="text-dark text-decoration-none">Total {% if sort_by == 'total' %}{% if sort_order == 'asc' %}▲{% else %}▼{% endif %}{% endif %}</a></th>
+                        {% if puede_marcar_elegido(usuario) %}
+                        <th class="text-center" style="width: 90px;">Elegido</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in misioneros %}
+                    {% set pos = posiciones.get(m.id) %}
+                    <tr class="{% if m.elegido %}table-success{% endif %}" data-nombre="{{ (m.nombres or '') ~ ' ' ~ (m.apellidos or '') }}" data-comision="{{ m.comisiones or '' }}">
+                        <td class="text-center">
+                            {% if pos %}
+                                {% if pos == 1 %}
+                                    <span class="rank rank-1">1</span>
+                                {% elif pos == 2 %}
+                                    <span class="rank rank-2">2</span>
+                                {% elif pos == 3 %}
+                                    <span class="rank rank-3">3</span>
+                                {% else %}
+                                    <span class="rank rank-default">{{ pos }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ m.apellidos or '' }}</td>
+                        <td>{{ m.nombres or '' }}</td>
+                        <td><span class="badge bg-info text-dark">{{ m.comisiones or '-' }}</span></td>
+                        {% for tipo in tipos %}
+                            {% set campo = 'asist_' ~ m.id ~ '_' ~ tipo %}
+                            {% set valor = asistencias.get(m.id, {}).get(tipo, 0) %}
+                            {% set editable = tipo in tipos_editables %}
+                            {% if tipo in ['1RG', '2RG', '3RG', 'Candy'] %}
+                            <td class="text-center">
+                                {% if editable %}
+                                <input type="hidden" name="misionero_ids" value="{{ m.id }}">
+                                <input class="form-check-input asist-input" type="checkbox" name="{{ campo }}" value="{{ 2 if tipo != 'Candy' else 1 }}" {% if valor %}checked{% endif %} data-initial="{{ valor }}" data-puntos="{{ 2 if tipo != 'Candy' else 1 }}">
+                                {% else %}
+                                    {{ valor or '-' }}
+                                {% endif %}
+                            </td>
+                            {% else %}
+                            <td class="text-center">
+                                {% if editable %}
+                                <input type="hidden" name="misionero_ids" value="{{ m.id }}">
+                                <input type="number" name="{{ campo }}" class="form-control form-control-sm asist-input input-comision" value="{{ valor or '' }}" min="0" max="3" step="0.5" data-initial="{{ valor }}">
+                                {% else %}
+                                    {{ valor or '-' }}
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                        {% endfor %}
+                        <td class="text-center fw-bold total-cell">{{ m.total }}</td>
+                        {% if puede_marcar_elegido(usuario) %}
+                        <td class="text-center">
+                            <input type="hidden" name="misionero_ids" value="{{ m.id }}">
+                            <label class="btn btn-sm {% if m.elegido %}btn-success active{% else %}btn-outline-success{% endif %}" title="Marcar como elegido">
+                                <input type="checkbox" name="elegido_{{ m.id }}" class="d-none elegido-check" {% if m.elegido %}checked{% endif %}>
+                                <i class="bi bi-check-lg"></i>
+                            </label>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="{% if puede_marcar_elegido(usuario) %}11{% else %}10{% endif %}" class="text-center text-muted py-4">No hay misioneros para mostrar</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if tipos_editables %}
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+        <span class="text-muted small">{{ misioneros | length }} misioneros</span>
+        <button type="submit" class="btn btn-primary btn-lg">Guardar asistencias</button>
+    </div>
+    {% endif %}
+</div>
+
+{% if tipos_editables %}
+</form>
+{% endif %}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Últimas asistencias cargadas</span>
+        <span class="badge bg-warning text-dark">Corte de referencia: {{ corte }}</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Misionero</th>
+                        <th>Tipo</th>
+                        <th class="text-end">Pts</th>
+                        <th>Cargado por</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in ultimas %}
+                    <tr>
+                        <td>{{ a.apellidos }}, {{ a.nombres }} ({{ a.telefono }})</td>
+                        <td>{{ a.tipo }}</td>
+                        <td class="text-end">{{ a.puntos }}</td>
+                        <td>{{ a.cargado_por or '-' }}</td>
+                        <td>
+                            {% if puede_eliminar(usuario, a.id) %}
+                            <form method="post" action="{{ url_for('eliminar_asistencia', asistencia_id=a.id) }}" class="d-inline" onsubmit="return confirm('¿Eliminar esta asistencia?')">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Eliminar</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="text-center text-muted">Sin asistencias registradas</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function getInputValue(input) {
+        if (input.type === 'checkbox') {
+            return input.checked ? parseFloat(input.dataset.puntos) : 0;
+        }
+        return parseFloat(input.value) || 0;
+    }
+
+    document.querySelectorAll('tbody tr').forEach(function(row) {
+        const totalCell = row.querySelector('.total-cell');
+        if (!totalCell) return;
+
+        row.querySelectorAll('.asist-input').forEach(function(input) {
+            input.addEventListener('change', function() {
+                const oldVal = parseFloat(input.dataset.initial) || 0;
+                const newVal = getInputValue(input);
+                const delta = newVal - oldVal;
+                const currentTotal = parseFloat(totalCell.textContent) || 0;
+                totalCell.textContent = currentTotal + delta;
+                input.dataset.initial = newVal;
+            });
+        });
+    });
+
+    // Check Elegido: alternar clase active al marcar/desmarcar sin recargar
+    document.querySelectorAll('.elegido-check').forEach(function(chk) {
+        chk.addEventListener('change', function() {
+            this.closest('.btn').classList.toggle('active', this.checked);
+            this.closest('.btn').classList.toggle('btn-success', this.checked);
+            this.closest('.btn').classList.toggle('btn-outline-success', !this.checked);
+            this.closest('tr').classList.toggle('table-success', this.checked);
+        });
+    });
+</script>
+<script src="{{ url_for('static', filename='filter.js') }}"></script>
+<script>
+    initFilters('filtros-puntajes');
+</script>
+{% endblock %}

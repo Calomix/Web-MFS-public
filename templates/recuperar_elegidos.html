@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Recuperar elegidos desde PDF{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <h1 class="h3 mb-1">Recuperar elegidos</h1>
+        <p class="text-muted mb-0">Subí un PDF histórico de elegidos para marcar como elegidos a los misioneros listados.</p>
+    </div>
+    <a href="{{ url_for('puntajes') }}" class="btn btn-secondary">Volver a Asistencias</a>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+            <div class="mb-3">
+                <label for="pdf" class="form-label">Archivo PDF del ranking</label>
+                <input class="form-control" type="file" id="pdf" name="pdf" accept="application/pdf" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Procesar PDF</button>
+        </form>
+    </div>
+</div>
+
+{% if resultado %}
+<div class="card">
+    <div class="card-header">
+        Resultado del procesamiento
+    </div>
+    <div class="card-body">
+        <p><strong>Total en PDF:</strong> {{ resultado.total_pdf }}</p>
+        <p><strong>Marcados como elegidos:</strong> <span class="text-success">{{ resultado.marcados }}</span></p>
+        {% if resultado.no_encontrados %}
+        <p><strong>No encontrados en la base:</strong> {{ resultado.no_encontrados | length }}</p>
+        <ul class="list-group">
+            {% for e in resultado.no_encontrados %}
+            <li class="list-group-item">{{ e.nombre_completo }} ({{ e.telefono }})</li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-success">¡Todos los misioneros del PDF fueron encontrados y marcados!</p>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}
